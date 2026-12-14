@@ -1,0 +1,42 @@
+name: TipsyTy
+options:
+  bundleIdPrefix: com.tipsyty
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+targets:
+  TipsyTy:
+    type: application
+    platform: iOS
+    sources: [TipsyTy]
+    entitlements:
+      path: TipsyTy/TipsyTy.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tipsyty.shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tipsyty.app
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: TipsyTy
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        TARGETED_DEVICE_FAMILY: "1"
+    scheme:
+      testTargets: [TipsyTyTests]
+  TipsyTyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [TipsyTyTests]
+    dependencies:
+      - target: TipsyTy
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.tipsyty.app.tests
