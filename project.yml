@@ -1,6 +1,6 @@
 name: TipsyTy
 options:
-  bundleIdPrefix: com.tipsyty
+  bundleIdPrefix: com.tylerroz
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -9,7 +9,8 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: 3A8KGWGYCW
+    CODE_SIGN_STYLE: Automatic
 targets:
   TipsyTy:
     type: application
@@ -21,10 +22,10 @@ targets:
       path: TipsyTy/TipsyTy.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.tipsyty.shared
+          - group.com.tylerroz.tipsyty
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tipsyty.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.tylerroz.tipsyty
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: TipsyTy
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -40,7 +41,7 @@ targets:
       path: TipsyTyWidget/TipsyTyWidget.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.com.tipsyty.shared
+          - group.com.tylerroz.tipsyty
     info:
       path: TipsyTyWidget/Info.plist
       properties:
@@ -49,7 +50,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.tipsyty.app.widget
+        PRODUCT_BUNDLE_IDENTIFIER: com.tylerroz.tipsyty.widget
         GENERATE_INFOPLIST_FILE: YES
         TARGETED_DEVICE_FAMILY: "1"
   TipsyTyTests:
@@ -61,4 +62,4 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.tipsyty.app.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.tylerroz.tipsyty.tests

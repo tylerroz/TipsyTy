@@ -15,7 +15,7 @@ enum SettingsKey {
 }
 
 enum AppSettings {
-    static let appGroupID = "group.com.tipsyty.shared"
+    static let appGroupID = "group.com.tylerroz.tipsyty"
 
     /// Settings live in the App Group so the Phase 3 widget sees the same values.
     static let defaults: UserDefaults = UserDefaults(suiteName: appGroupID) ?? .standard
