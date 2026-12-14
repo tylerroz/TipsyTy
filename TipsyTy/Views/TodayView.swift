@@ -7,11 +7,12 @@ struct TodayView: View {
     @Query private var entries: [DayEntry]
     @State private var now = Date()
     @State private var editingNote = false
-
-    private let scale = ColorScale.standard
+    @Environment(\.colorScale) private var scale
+    @Environment(\.dayStartHour) private var dayStartHour
+    @AppStorage(SettingsKey.weeklyLimit, store: AppSettings.defaults) private var weeklyLimit = 0
 
     private var todayKey: String {
-        DayKey.loggingKey(for: now, dayStartHour: AppSettings.dayStartHour)
+        DayKey.loggingKey(for: now, dayStartHour: dayStartHour)
     }
 
     var body: some View {
@@ -19,6 +20,7 @@ struct TodayView: View {
         let drinks = byDay[todayKey]
         let week = StatsCalculator.summary(byDay, days: StatsCalculator.weekDays(containing: todayKey))
         let streak = StatsCalculator.currentAlcoholFreeStreak(byDay, today: todayKey)
+        let overLimit = weeklyLimit > 0 && week.drinks > weeklyLimit
 
         NavigationStack {
             ScrollView {
@@ -32,8 +34,8 @@ struct TodayView: View {
                         StatTile(title: "This week",
                                  value: "\(week.drinks)",
                                  unit: week.drinks == 1 ? "drink" : "drinks",
-                                 systemImage: "calendar", tint: .orange,
-                                 detail: "\(week.alcoholFreeDays) alcohol-free")
+                                 systemImage: "calendar", tint: overLimit ? .red : .orange,
+                                 detail: weekDetail(week, overLimit: overLimit))
                     }
                 }
                 .padding()
@@ -98,6 +100,12 @@ struct TodayView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
         .background(.background.secondary, in: .rect(cornerRadius: 24))
+    }
+
+    private func weekDetail(_ week: PeriodSummary, overLimit: Bool) -> String {
+        guard weeklyLimit > 0 else { return "\(week.alcoholFreeDays) alcohol-free" }
+        if overLimit { return "\(week.drinks - weeklyLimit) over your limit of \(weeklyLimit)" }
+        return "\(weeklyLimit - week.drinks) left of \(weeklyLimit)"
     }
 
     private func change(_ drinks: Int?, by delta: Int) {

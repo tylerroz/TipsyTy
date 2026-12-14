@@ -2,35 +2,66 @@ import SwiftData
 import SwiftUI
 
 struct CalendarView: View {
+    enum Mode: String, CaseIterable, Identifiable {
+        case month = "Month", year = "Year"
+        var id: String { rawValue }
+    }
+
     @Query private var entries: [DayEntry]
+    @Environment(\.colorScale) private var scale
+    @Environment(\.dayStartHour) private var dayStartHour
+    // Debug builds accept `-calendarMode Year` to open on the year view.
+    @State private var mode = UserDefaults.standard.string(forKey: "calendarMode").flatMap(Mode.init(rawValue:)) ?? .month
+    /// First day of the month on screen. In year mode, its year is the one shown.
     @State private var month = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var editing: EditingDay?
 
     private let calendar = Calendar.current
-    private let scale = ColorScale.standard
 
     var body: some View {
         let byDay = entries.drinksByDay
-        let todayKey = DayKey.loggingKey(for: .now, dayStartHour: AppSettings.dayStartHour)
-        let monthSummary = StatsCalculator.summary(byDay, days: StatsCalculator.monthDays(containing: month))
+        let todayKey = DayKey.loggingKey(for: .now, dayStartHour: dayStartHour)
+        let periodDays = mode == .month
+            ? StatsCalculator.monthDays(containing: month)
+            : StatsCalculator.yearDays(containing: month)
+        let summary = StatsCalculator.summary(byDay, days: periodDays)
+        let periodName = mode == .month ? "this month" : "this year"
 
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
+                    Picker("View", selection: $mode.animation(.snappy)) {
+                        ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+
                     header
-                    MonthGrid(month: month, drinksByDay: byDay, todayKey: todayKey, scale: scale) { key in
-                        editing = EditingDay(key: key)
+
+                    Group {
+                        switch mode {
+                        case .month:
+                            MonthGrid(month: month, drinksByDay: byDay, todayKey: todayKey, scale: scale) { key in
+                                editing = EditingDay(key: key)
+                            }
+                        case .year:
+                            YearGrid(year: month, drinksByDay: byDay, todayKey: todayKey, scale: scale) { tapped in
+                                withAnimation(.snappy) {
+                                    month = tapped
+                                    mode = .month
+                                }
+                            }
+                        }
                     }
                     .gesture(DragGesture(minimumDistance: 30).onEnded { value in
-                        if value.translation.width < -60 { shiftMonth(1) }
-                        else if value.translation.width > 60 { shiftMonth(-1) }
+                        if value.translation.width < -60 { shift(1) }
+                        else if value.translation.width > 60 { shift(-1) }
                     })
 
                     HStack(spacing: 12) {
-                        StatTile(title: "Drinks", value: "\(monthSummary.drinks)", unit: "this month",
+                        StatTile(title: "Drinks", value: "\(summary.drinks)", unit: periodName,
                                  systemImage: "wineglass", tint: .orange)
-                        StatTile(title: "Alcohol-free", value: "\(monthSummary.alcoholFreeDays)",
-                                 unit: "of \(monthSummary.loggedDays) logged",
+                        StatTile(title: "Alcohol-free", value: "\(summary.alcoholFreeDays)",
+                                 unit: "of \(summary.loggedDays) logged",
                                  systemImage: "leaf.fill", tint: .green)
                     }
 
@@ -52,20 +83,28 @@ struct CalendarView: View {
 
     private var header: some View {
         HStack {
-            Button("Previous month", systemImage: "chevron.left") { shiftMonth(-1) }
+            Button(mode == .month ? "Previous month" : "Previous year", systemImage: "chevron.left") { shift(-1) }
             Spacer()
-            Text(month, format: .dateTime.month(.wide).year())
-                .font(.title2.weight(.semibold))
-                .contentTransition(.numericText())
+            Group {
+                if mode == .month {
+                    Text(month, format: .dateTime.month(.wide).year())
+                } else {
+                    Text(month, format: .dateTime.year())
+                }
+            }
+            .font(.title2.weight(.semibold))
+            .contentTransition(.numericText())
             Spacer()
-            Button("Next month", systemImage: "chevron.right") { shiftMonth(1) }
+            Button(mode == .month ? "Next month" : "Next year", systemImage: "chevron.right") { shift(1) }
         }
         .labelStyle(.iconOnly)
         .font(.title3)
     }
 
-    private func shiftMonth(_ delta: Int) {
-        guard let next = calendar.date(byAdding: .month, value: delta, to: month) else { return }
+    /// Moves one month or one year, depending on the mode.
+    private func shift(_ delta: Int) {
+        let component: Calendar.Component = mode == .month ? .month : .year
+        guard let next = calendar.date(byAdding: component, value: delta, to: month) else { return }
         withAnimation(.snappy) { month = next }
     }
 }

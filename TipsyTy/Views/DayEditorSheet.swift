@@ -12,7 +12,7 @@ struct DayEditorSheet: View {
     @State private var isLogged = false
     @State private var loaded = false
 
-    private let scale = ColorScale.standard
+    @Environment(\.colorScale) private var scale
 
     var body: some View {
         let level = scale.level(for: drinks)

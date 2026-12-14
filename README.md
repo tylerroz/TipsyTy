@@ -12,7 +12,8 @@ Track drinks per day and see them on a color-coded calendar.
 
 ## Debug launch arguments (Debug builds)
 - `-seedSampleData` fills an empty database with ~5 months of fake history.
-- `-startTab calendar` opens on the Calendar tab.
+- `-startTab calendar|stats|settings` opens on that tab.
+- `-calendarMode Year` opens the calendar in year view.
 
 ## Tests
 `xcodebuild test -scheme TipsyTy -destination 'platform=iOS Simulator,name=iPhone 17'`

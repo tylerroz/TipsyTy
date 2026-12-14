@@ -102,3 +102,72 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0) -
         #expect(days.last == "2026-12-13")
     }
 }
+
+@Suite struct Phase2StatsTests {
+    private var mondayFirst: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2
+        return cal
+    }
+
+    @Test func averagePerDrinkingDayIgnoresAlcoholFreeDays() {
+        #expect(StatsCalculator.averagePerDrinkingDay(["a": 0, "b": 2, "c": 4]) == 3)
+        #expect(StatsCalculator.averagePerDrinkingDay(["a": 0]) == nil)
+    }
+
+    @Test func weeklyTotalsAreOldestFirstAndEndThisWeek() {
+        let data = ["2026-12-07": 2, "2026-12-13": 3, "2026-11-30": 5, "2026-12-02": 0]
+        let weeks = StatsCalculator.weeklyTotals(data, endingWith: "2026-12-13", count: 3, displayCalendar: mondayFirst)
+        #expect(weeks.count == 3)
+        #expect(weeks.map(\.drinks) == [0, 5, 5])        // Nov 23, Nov 30, Dec 7 weeks
+        #expect(weeks.map(\.loggedDays) == [0, 2, 2])
+        #expect(DayKey.key(for: weeks.last!.start) == "2026-12-07")
+    }
+
+    @Test func weeklyAverageSkipsUnloggedWeeks() {
+        let weeks = [WeekTotal(start: .now, drinks: 0, loggedDays: 0),
+                     WeekTotal(start: .now, drinks: 4, loggedDays: 3),
+                     WeekTotal(start: .now, drinks: 8, loggedDays: 7)]
+        #expect(StatsCalculator.averagePerWeek(weeks) == 6)
+        #expect(StatsCalculator.averagePerWeek([]) == nil)
+    }
+
+    @Test func yearAndMonthDayCounts() {
+        let cal = Calendar(identifier: .gregorian)
+        let leapDay = DayKey.date(from: "2028-02-10")!
+        #expect(StatsCalculator.yearDays(containing: leapDay, displayCalendar: cal).count == 366)
+        #expect(StatsCalculator.monthDays(containing: leapDay, displayCalendar: cal).count == 29)
+        #expect(StatsCalculator.yearDays(containing: leapDay, displayCalendar: cal).first == "2028-01-01")
+    }
+
+    @Test func alcoholFreeShare() {
+        #expect(PeriodSummary(drinks: 3, loggedDays: 4, alcoholFreeDays: 1).alcoholFreeShare == 0.25)
+        #expect(PeriodSummary().alcoholFreeShare == nil)
+    }
+
+    @Test func calendarLayoutPadsToFirstWeekday() {
+        var sundayFirst = Calendar(identifier: .gregorian)
+        sundayFirst.firstWeekday = 1
+        let dec2026 = DayKey.date(from: "2026-12-01")!        // a Tuesday
+        let cells = CalendarLayout.cells(for: dec2026, calendar: sundayFirst)
+        #expect(cells.prefix(2).allSatisfy { $0 == nil })
+        #expect(cells[2] != nil)
+        #expect(cells.count == 2 + 31)
+        #expect(CalendarLayout.cells(for: dec2026, calendar: mondayFirst).prefix(while: { $0 == nil }).count == 1)
+    }
+}
+
+@Suite struct CSVExportTests {
+    @Test func sortsRowsAndEscapesNotes() {
+        let export = CSVExport(rows: [
+            .init(dayKey: "2026-12-02", drinks: 3, note: "wine, then \"one more\""),
+            .init(dayKey: "2026-12-01", drinks: 0, note: nil),
+        ])
+        #expect(export.csv == """
+        date,drinks,note
+        2026-12-01,0,
+        2026-12-02,3,"wine, then ""one more\"\"\"
+
+        """)
+    }
+}
