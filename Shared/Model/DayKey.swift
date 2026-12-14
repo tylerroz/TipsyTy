@@ -39,4 +39,13 @@ enum DayKey {
               let moved = calendar.date(byAdding: .day, value: days, to: date) else { return nil }
         return self.key(for: moved, calendar: calendar)
     }
+
+    /// When the logging day after the one containing `date` begins (e.g. 4am tomorrow).
+    /// Widgets refresh at this moment.
+    static func nextDayStart(after date: Date, dayStartHour: Int, calendar: Calendar = DayKey.calendar) -> Date? {
+        let today = loggingKey(for: date, dayStartHour: dayStartHour, calendar: calendar)
+        guard let tomorrow = adding(1, to: today, calendar: calendar),
+              let midnight = self.date(from: tomorrow, calendar: calendar) else { return nil }
+        return calendar.date(byAdding: .hour, value: dayStartHour, to: midnight)
+    }
 }

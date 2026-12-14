@@ -18,4 +18,17 @@ enum CalendarLayout {
         let start = calendar.firstWeekday - 1
         return Array(symbols[start...] + symbols[..<start])
     }
+
+    /// Day keys for the `weeks` most recent weeks, oldest week first, each week in
+    /// weekday order. The last row is the week containing `todayKey`.
+    static func recentWeeks(endingWith todayKey: String, weeks: Int, calendar: Calendar = .current) -> [[String]] {
+        guard let today = DayKey.date(from: todayKey),
+              let thisWeek = calendar.dateInterval(of: .weekOfYear, for: today) else { return [] }
+        return (0..<weeks).reversed().compactMap { weeksBack in
+            guard let start = calendar.date(byAdding: .weekOfYear, value: -weeksBack, to: thisWeek.start) else { return nil }
+            return (0..<7).compactMap { day in
+                calendar.date(byAdding: .day, value: day, to: start).map { DayKey.key(for: $0) }
+            }
+        }
+    }
 }

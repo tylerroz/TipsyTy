@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 struct RootView: View {
     enum TabID: String, Hashable { case today, calendar, stats, settings }
@@ -11,6 +12,8 @@ struct RootView: View {
     @AppStorage(SettingsKey.moderateMax, store: AppSettings.defaults) private var moderateMax = AppSettings.defaultModerateMax
     @AppStorage(SettingsKey.dayStartHour, store: AppSettings.defaults) private var dayStartHour = AppSettings.defaultDayStartHour
     @AppStorage(SettingsKey.appearance, store: AppSettings.defaults) private var appearance = Appearance.system.rawValue
+    @AppStorage(SettingsKey.weeklyLimit, store: AppSettings.defaults) private var weeklyLimit = 0
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         TabView(selection: $selection) {
@@ -22,6 +25,13 @@ struct RootView: View {
         .environment(\.colorScale, ColorScale(lightMax: lightMax, moderateMax: moderateMax))
         .environment(\.dayStartHour, dayStartHour)
         .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
+        // Widgets draw with these settings, so redraw them when any change.
+        .onChange(of: [lightMax, moderateMax, dayStartHour, weeklyLimit]) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        .onChange(of: dayStartHour) {
+            Task { await ReminderScheduler.refresh(using: context) }
+        }
     }
 }
 

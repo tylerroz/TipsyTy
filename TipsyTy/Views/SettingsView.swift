@@ -12,13 +12,18 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.pricePerDrink, store: AppSettings.defaults) private var pricePerDrink = 0.0
     @AppStorage(SettingsKey.appearance, store: AppSettings.defaults) private var appearance = Appearance.system.rawValue
 
+    @AppStorage(SettingsKey.reminderEnabled, store: AppSettings.defaults) private var reminderEnabled = false
+    @AppStorage(SettingsKey.reminderMinutes, store: AppSettings.defaults) private var reminderMinutes = AppSettings.defaultReminderMinutes
+
     @State private var confirmingDelete = false
+    @State private var notificationsDenied = false
 
     var body: some View {
         NavigationStack {
             Form {
                 colorsSection
                 loggingSection
+                reminderSection
                 goalSection
                 spendingSection
 
@@ -72,6 +77,48 @@ struct SettingsView: View {
         }
     }
 
+    private var reminderSection: some View {
+        Section {
+            Toggle("Daily reminder", isOn: $reminderEnabled)
+            if reminderEnabled {
+                DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
+            }
+            if notificationsDenied {
+                Link("Turn on notifications in Settings",
+                     destination: URL(string: UIApplication.openNotificationSettingsURLString)!)
+            }
+        } header: {
+            Text("Reminder")
+        } footer: {
+            Text(notificationsDenied
+                 ? "Notifications are off for TipsyTy, so reminders can't be sent."
+                 : "Skipped on days you've already logged. Long-press it to log an alcohol-free day without opening the app.")
+        }
+        .onChange(of: reminderEnabled) { _, enabled in
+            Task {
+                if enabled {
+                    let allowed = await ReminderScheduler.requestAuthorization()
+                    notificationsDenied = !allowed
+                    if !allowed { reminderEnabled = false }
+                }
+                await ReminderScheduler.refresh(using: context)
+            }
+        }
+        .onChange(of: reminderMinutes) {
+            Task { await ReminderScheduler.refresh(using: context) }
+        }
+    }
+
+    /// The reminder time as a Date for the picker, stored as minutes after midnight.
+    private var reminderTime: Binding<Date> {
+        Binding {
+            Calendar.current.date(bySettingHour: reminderMinutes / 60, minute: reminderMinutes % 60, second: 0, of: .now) ?? .now
+        } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            reminderMinutes = (parts.hour ?? 21) * 60 + (parts.minute ?? 0)
+        }
+    }
+
     private var goalSection: some View {
         Section {
             Toggle("Weekly limit", isOn: Binding(
@@ -122,8 +169,7 @@ struct SettingsView: View {
     }
 
     private func deleteAll() {
-        try? context.delete(model: DayEntry.self)
-        try? context.save()
+        EntryStore.deleteAll(in: context)
     }
 
     private func hourLabel(_ hour: Int) -> String {

@@ -171,3 +171,46 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0) -
         """)
     }
 }
+
+@Suite struct Phase3Tests {
+    @Test func nextDayStartRespectsLateNights() {
+        let expected = date(2026, 12, 14, 4)
+        #expect(DayKey.nextDayStart(after: date(2026, 12, 13, 23), dayStartHour: 4, calendar: utc) == expected)
+        // 2am on the 14th still belongs to the 13th, so the next day still starts at 4am on the 14th.
+        #expect(DayKey.nextDayStart(after: date(2026, 12, 14, 2), dayStartHour: 4, calendar: utc) == expected)
+        #expect(DayKey.nextDayStart(after: date(2026, 12, 14, 5), dayStartHour: 4, calendar: utc) == date(2026, 12, 15, 4))
+    }
+
+    @Test func recentWeeksEndWithThisWeek() {
+        var mondayFirst = Calendar(identifier: .gregorian)
+        mondayFirst.firstWeekday = 2
+        let weeks = CalendarLayout.recentWeeks(endingWith: "2026-12-13", weeks: 5, calendar: mondayFirst)
+        #expect(weeks.count == 5)
+        #expect(weeks.allSatisfy { $0.count == 7 })
+        #expect(weeks.last?.first == "2026-12-07")
+        #expect(weeks.last?.last == "2026-12-13")
+        #expect(weeks.first?.first == "2026-11-09")
+    }
+
+    @Test func remindersSkipLoggedDaysAndPastTimes() {
+        let now = date(2026, 12, 13, 22)   // after today's 9pm reminder
+        let plan = ReminderScheduler.plan(now: now, minutes: 21 * 60, dayStartHour: 4,
+                                          loggedKeys: ["2026-12-15"], daysAhead: 3, calendar: utc)
+        #expect(plan.map(\.dayKey) == ["2026-12-14", "2026-12-16"])
+        #expect(plan.first?.fireDate == date(2026, 12, 14, 21))
+    }
+
+    @Test func remindersIncludeTodayWhenStillAhead() {
+        let plan = ReminderScheduler.plan(now: date(2026, 12, 13, 18), minutes: 21 * 60 + 30, dayStartHour: 4,
+                                          loggedKeys: [], daysAhead: 1, calendar: utc)
+        #expect(plan == [PlannedReminder(dayKey: "2026-12-13", fireDate: date(2026, 12, 13, 21, 30)),
+                         PlannedReminder(dayKey: "2026-12-14", fireDate: date(2026, 12, 14, 21, 30))])
+    }
+
+    @Test func afterMidnightReminderIsAboutThePreviousDay() {
+        let plan = ReminderScheduler.plan(now: date(2026, 12, 13, 12), minutes: 60, dayStartHour: 4,
+                                          loggedKeys: ["2026-12-13"], daysAhead: 2, calendar: utc)
+        // 1am on the 14th is about the 13th, which is logged; only 1am on the 15th (about the 14th) remains.
+        #expect(plan.map(\.dayKey) == ["2026-12-14"])
+    }
+}

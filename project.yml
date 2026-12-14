@@ -14,7 +14,9 @@ targets:
   TipsyTy:
     type: application
     platform: iOS
-    sources: [TipsyTy]
+    sources: [TipsyTy, Shared]
+    dependencies:
+      - target: TipsyTyWidget
     entitlements:
       path: TipsyTy/TipsyTy.entitlements
       properties:
@@ -30,6 +32,26 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
     scheme:
       testTargets: [TipsyTyTests]
+  TipsyTyWidget:
+    type: app-extension
+    platform: iOS
+    sources: [TipsyTyWidget, Shared]
+    entitlements:
+      path: TipsyTyWidget/TipsyTyWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tipsyty.shared
+    info:
+      path: TipsyTyWidget/Info.plist
+      properties:
+        CFBundleDisplayName: TipsyTy
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tipsyty.app.widget
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
   TipsyTyTests:
     type: bundle.unit-test
     platform: iOS
