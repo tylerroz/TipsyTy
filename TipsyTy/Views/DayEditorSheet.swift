@@ -18,14 +18,14 @@ struct DayEditorSheet: View {
     @Environment(\.colorScale) private var scale
 
     var body: some View {
-        let level = (!isLogged && !touched) ? DrinkLevel.unlogged : scale.level(for: drinks, blackout: blackout)
+        let style = (!isLogged && !touched) ? scale.style(for: nil) : scale.style(for: drinks, blackout: blackout)
         NavigationStack {
             Form {
                 Section {
                     HStack {
                         stepButton("minus", delta: -1).disabled(drinks == 0)
                         Spacer()
-                        DayPreviewTile(drinks: drinks, level: level)
+                        DayPreviewTile(drinks: drinks, style: style)
                         Spacer()
                         stepButton("plus", delta: 1)
                     }
@@ -109,17 +109,18 @@ struct DayEditorSheet: View {
 }
 
 /// The day's calendar square, drawn large: it takes on the color for the count as you change it,
-/// with a small pop whenever the color changes.
+/// with a small pop on every change.
 private struct DayPreviewTile: View {
     let drinks: Int
-    let level: DrinkLevel
+    let style: DayStyle
+    private var level: DrinkLevel { style.level }
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 26)
-                .fill(level == .unlogged ? Color(.secondarySystemFill) : level.color)
+                .fill(level == .unlogged ? Color(.secondarySystemFill) : style.fill)
             RoundedRectangle(cornerRadius: 26)
-                .strokeBorder(level.border ?? .clear, lineWidth: 4)
+                .strokeBorder(style.border ?? .clear, lineWidth: 4)
 
             VStack(spacing: -2) {
                 Text("\(drinks)")
@@ -129,20 +130,20 @@ private struct DayPreviewTile: View {
                     .font(.subheadline.weight(.semibold))
                     .opacity(0.85)
             }
-            .foregroundStyle(level == .unlogged ? .secondary : level.foreground)
+            .foregroundStyle(style.foreground)
 
             if let badge {
                 Image(systemName: badge)
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(level == .blackout ? Color.red : level.foreground)
+                    .foregroundStyle(level == .blackout ? Color.red : style.foreground)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .padding(10)
                     .transition(.scale.combined(with: .opacity))
             }
         }
         .frame(width: 128, height: 128)
-        .animation(.snappy, value: level)
-        .phaseAnimator([1.0, 1.08, 1.0], trigger: level) { tile, scale in
+        .animation(.snappy, value: style)
+        .phaseAnimator([1.0, 1.06, 1.0], trigger: style) { tile, scale in
             tile.scaleEffect(scale)
         } animation: { _ in .spring(duration: 0.18) }
         .accessibilityElement(children: .ignore)

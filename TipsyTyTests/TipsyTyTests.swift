@@ -253,3 +253,48 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0) -
         #expect([DayEntry(dayKey: "a", drinks: 7, blackout: true)].blackoutDays == ["a"])
     }
 }
+
+@Suite struct GradientTests {
+    @Test func anchorsLandOnTheThresholds() {
+        let scale = ColorScale(lightMax: 2, moderateMax: 4)
+        #expect(scale.gradient(at: 1) == .paleYellow)
+        #expect(scale.gradient(at: 2) == .yellow)
+        #expect(scale.gradient(at: 4) == .orange)
+        #expect(scale.gradient(at: 5) == .red)
+        #expect(scale.gradient(at: scale.gradientEnd) == .deepRed)
+        #expect(scale.gradient(at: 40) == .deepRed)
+    }
+
+    @Test func thresholdsMoveTheAnchors() {
+        let scale = ColorScale(lightMax: 3, moderateMax: 6)
+        #expect(scale.gradient(at: 3) == .yellow)
+        #expect(scale.gradient(at: 6) == .orange)
+        #expect(scale.gradient(at: 7) == .red)
+        // Halfway between yellow (3) and orange (6) is a blend, not either one.
+        let mid = scale.gradient(at: 4.5)
+        #expect(mid.g < RGB.yellow.g && mid.g > RGB.orange.g)
+    }
+
+    @Test func everyExtraDrinkIsRedder() {
+        let scale = ColorScale.standard
+        let greens = (1...10).map { scale.gradient(at: Double($0)).g }
+        #expect(zip(greens, greens.dropFirst()).allSatisfy { $0 >= $1 })
+        #expect(greens.first! > greens.last!)
+    }
+
+    @Test func singleDrinkThresholdsStillWork() {
+        let scale = ColorScale(lightMax: 1, moderateMax: 2)
+        #expect(scale.gradient(at: 1) == .yellow)
+        #expect(scale.gradient(at: 2) == .orange)
+        #expect(scale.gradient(at: 3) == .red)
+    }
+
+    @Test func textStaysReadable() {
+        let scale = ColorScale.standard
+        #expect(scale.style(for: 1).foreground == .black)
+        #expect(scale.style(for: 5).foreground == .white)
+        #expect(scale.style(for: 0).fill == RGB.green.color)
+        #expect(scale.style(for: 9, blackout: true).fill == .black)
+        #expect(scale.style(for: nil).level == .unlogged)
+    }
+}

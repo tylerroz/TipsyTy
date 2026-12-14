@@ -62,9 +62,10 @@ private struct MiniMonth: View {
     }
 
     private func cell(for key: String) -> some View {
-        let level = scale.level(for: drinksByDay[key], blackout: blackoutDays.contains(key))
+        let style = scale.style(for: drinksByDay[key], blackout: blackoutDays.contains(key))
+        let level = style.level
         return RoundedRectangle(cornerRadius: 2)
-            .fill(level == .unlogged ? Color(.quaternarySystemFill) : level.color)
+            .fill(level == .unlogged ? Color(.quaternarySystemFill) : style.fill)
             .overlay {
                 if key == todayKey {
                     RoundedRectangle(cornerRadius: 2).strokeBorder(.primary, lineWidth: 1)

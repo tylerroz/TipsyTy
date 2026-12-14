@@ -31,7 +31,7 @@ struct MonthGrid: View {
                         Button { onSelect(key) } label: {
                             DayCell(day: calendar.component(.day, from: date),
                                     drinks: drinks,
-                                    level: scale.level(for: drinks, blackout: blackout),
+                                    style: scale.style(for: drinks, blackout: blackout),
                                     isToday: key == todayKey,
                                     isFuture: isFuture)
                         }
@@ -63,26 +63,27 @@ struct MonthGrid: View {
 struct DayCell: View {
     let day: Int
     let drinks: Int?
-    let level: DrinkLevel
+    let style: DayStyle
+    private var level: DrinkLevel { style.level }
     let isToday: Bool
     let isFuture: Bool
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 8)
-                .fill(level.color)
+                .fill(style.fill)
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(borderColor, lineWidth: isToday || level == .blackout ? 2.5 : 1)
 
             Text("\(day)")
                 .font(.callout.weight(.semibold))
-                .foregroundStyle(level.foreground)
+                .foregroundStyle(style.foreground)
 
             // The count is shown as text too, so the grid doesn't rely on color alone.
             if let drinks {
                 Text("\(drinks)")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .foregroundStyle(level.foreground.opacity(0.85))
+                    .foregroundStyle(style.foreground.opacity(0.85))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(4)
             }
@@ -102,7 +103,7 @@ struct DayCell: View {
 
     private var borderColor: Color {
         if isToday { return .primary }
-        if let border = level.border { return border }
+        if let border = style.border { return border }
         return level == .unlogged ? Color.secondary.opacity(0.35) : .clear
     }
 }

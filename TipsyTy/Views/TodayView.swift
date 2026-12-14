@@ -78,7 +78,8 @@ struct TodayView: View {
     private func counter(saved: Int?, savedBlackout: Bool) -> some View {
         let isDirty = draft != saved || draftBlackout != savedBlackout
         // Untouched and never logged reads as "not logged", not as a green 0.
-        let level = (saved == nil && draft == 0) ? DrinkLevel.unlogged : scale.level(for: draft, blackout: draftBlackout)
+        let style = (saved == nil && draft == 0) ? scale.style(for: nil) : scale.style(for: draft, blackout: draftBlackout)
+        let level = style.level
 
         return VStack(spacing: 16) {
             if let date = DayKey.date(from: todayKey) {
@@ -89,9 +90,9 @@ struct TodayView: View {
 
             ZStack {
                 Circle()
-                    .fill(level == .unlogged ? Color(.secondarySystemFill) : level.color.opacity(isDirty ? 0.45 : 1))
+                    .fill(level == .unlogged ? Color(.secondarySystemFill) : style.fill.opacity(isDirty ? 0.45 : 1))
                 if isDirty && level != .unlogged {
-                    Circle().strokeBorder(level.border ?? level.color, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
+                    Circle().strokeBorder(style.border ?? style.fill, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
                 } else if let border = level.border {
                     Circle().strokeBorder(border, lineWidth: 4)
                 }
@@ -102,7 +103,7 @@ struct TodayView: View {
                     Text(draft == 1 ? "drink" : "drinks")
                         .font(.subheadline.weight(.medium))
                 }
-                .foregroundStyle(level == .unlogged || isDirty ? Color.primary : level.foreground)
+                .foregroundStyle(level == .unlogged || isDirty ? Color.primary : style.foreground)
             }
             .frame(width: 200, height: 200)
             .animation(.snappy, value: draft)

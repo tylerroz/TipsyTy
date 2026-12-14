@@ -16,7 +16,8 @@ struct TodayWidgetContent: View {
         }
     }
 
-    private var level: DrinkLevel { snapshot.todayLevel }
+    private var style: DayStyle { snapshot.todayStyle }
+    private var level: DrinkLevel { style.level }
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -48,7 +49,7 @@ struct TodayWidgetContent: View {
             }
             .buttonStyle(.plain)
         }
-        .foregroundStyle(level == .unlogged ? Color.primary : level.foreground)
+        .foregroundStyle(level == .unlogged ? Color.primary : style.foreground)
     }
 
     private func buttonLabel(_ systemImage: String) -> some View {
@@ -95,9 +96,9 @@ struct TodayWidgetBackground: View {
     let family: WidgetFamily
 
     var body: some View {
-        let level = snapshot.todayLevel
+        let style = snapshot.todayStyle
         if family == .systemSmall {
-            level == .unlogged ? Color(.secondarySystemBackground) : level.color
+            style.level == .unlogged ? Color(.secondarySystemBackground) : style.fill
         } else {
             Color.clear
         }
@@ -141,9 +142,10 @@ struct RecentWeeksWidgetContent: View {
     }
 
     private func cell(_ key: String) -> some View {
-        let level = snapshot.level(for: key)
+        let style = snapshot.style(for: key)
+        let level = style.level
         return RoundedRectangle(cornerRadius: 3)
-            .fill(level == .unlogged ? Color(.quaternarySystemFill) : level.color)
+            .fill(level == .unlogged ? Color(.quaternarySystemFill) : style.fill)
             .overlay {
                 if key == snapshot.todayKey {
                     RoundedRectangle(cornerRadius: 3).strokeBorder(.primary, lineWidth: 1.5)
