@@ -20,6 +20,7 @@ struct CalendarView: View {
 
     var body: some View {
         let byDay = entries.drinksByDay
+        let blackouts = entries.blackoutDays
         let todayKey = DayKey.loggingKey(for: .now, dayStartHour: dayStartHour)
         let periodDays = mode == .month
             ? StatsCalculator.monthDays(containing: month)
@@ -40,11 +41,11 @@ struct CalendarView: View {
                     Group {
                         switch mode {
                         case .month:
-                            MonthGrid(month: month, drinksByDay: byDay, todayKey: todayKey, scale: scale) { key in
+                            MonthGrid(month: month, drinksByDay: byDay, blackoutDays: blackouts, todayKey: todayKey, scale: scale) { key in
                                 editing = EditingDay(key: key)
                             }
                         case .year:
-                            YearGrid(year: month, drinksByDay: byDay, todayKey: todayKey, scale: scale) { tapped in
+                            YearGrid(year: month, drinksByDay: byDay, blackoutDays: blackouts, todayKey: todayKey, scale: scale) { tapped in
                                 withAnimation(.snappy) {
                                     month = tapped
                                     mode = .month

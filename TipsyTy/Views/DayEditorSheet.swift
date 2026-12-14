@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Edit any day's drink count and note.
+/// Edit any day's drink count, blackout mark and note.
 struct DayEditorSheet: View {
     let dayKey: String
 
@@ -9,13 +9,14 @@ struct DayEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var drinks = 0
     @State private var note = ""
+    @State private var blackout = false
     @State private var isLogged = false
     @State private var loaded = false
 
     @Environment(\.colorScale) private var scale
 
     var body: some View {
-        let level = scale.level(for: drinks)
+        let level = scale.level(for: drinks, blackout: blackout)
         NavigationStack {
             Form {
                 Section {
@@ -34,10 +35,20 @@ struct DayEditorSheet: View {
                         stepButton("plus", delta: 1)
                     }
                     .padding(.vertical, 8)
+
+                    if drinks >= DayEntry.blackoutMinimum {
+                        Toggle(isOn: $blackout) {
+                            Label("Blackout", systemImage: "eye.slash.fill")
+                        }
+                        .tint(.red)
+                    }
                 } footer: {
                     Label(drinks == 0 ? "Alcohol-free day" : "Shown as \(colorName(level)) on the calendar",
                           systemImage: "circle.fill")
-                        .foregroundStyle(level.color)
+                        .foregroundStyle(level.border ?? level.color)
+                }
+                .onChange(of: drinks) { _, newValue in
+                    if newValue < DayEntry.blackoutMinimum { blackout = false }
                 }
 
                 Section("Note") {
@@ -64,7 +75,7 @@ struct DayEditorSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        EntryStore.save(drinks: drinks, note: note, for: dayKey, in: context)
+                        EntryStore.save(drinks: drinks, note: note, blackout: blackout, for: dayKey, in: context)
                         dismiss()
                     }
                 }
@@ -98,6 +109,7 @@ struct DayEditorSheet: View {
         case .light: "yellow"
         case .moderate: "orange"
         case .heavy: "red"
+        case .blackout: "black (blackout)"
         }
     }
 
@@ -107,6 +119,7 @@ struct DayEditorSheet: View {
         if let entry = EntryStore.entry(for: dayKey, in: context) {
             drinks = entry.drinks
             note = entry.note ?? ""
+            blackout = entry.blackout
             isLogged = true
         }
     }

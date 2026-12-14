@@ -3,6 +3,7 @@ import SwiftUI
 struct MonthGrid: View {
     let month: Date
     let drinksByDay: [String: Int]
+    var blackoutDays: Set<String> = []
     let todayKey: String
     let scale: ColorScale
     let onSelect: (String) -> Void
@@ -26,16 +27,17 @@ struct MonthGrid: View {
                         let key = DayKey.key(for: date)
                         let drinks = drinksByDay[key]
                         let isFuture = key > todayKey
+                        let blackout = blackoutDays.contains(key)
                         Button { onSelect(key) } label: {
                             DayCell(day: calendar.component(.day, from: date),
                                     drinks: drinks,
-                                    level: scale.level(for: drinks),
+                                    level: scale.level(for: drinks, blackout: blackout),
                                     isToday: key == todayKey,
                                     isFuture: isFuture)
                         }
                         .buttonStyle(.plain)
                         .disabled(isFuture)
-                        .accessibilityLabel(accessibilityLabel(date: date, drinks: drinks))
+                        .accessibilityLabel(accessibilityLabel(date: date, drinks: drinks) + (blackout ? ", blackout" : ""))
                     } else {
                         Color.clear.aspectRatio(1, contentMode: .fit)
                     }
@@ -70,7 +72,7 @@ struct DayCell: View {
             RoundedRectangle(cornerRadius: 8)
                 .fill(level.color)
             RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(borderColor, lineWidth: isToday ? 2.5 : 1)
+                .strokeBorder(borderColor, lineWidth: isToday || level == .blackout ? 2.5 : 1)
 
             Text("\(day)")
                 .font(.callout.weight(.semibold))
@@ -84,6 +86,14 @@ struct DayCell: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(4)
             }
+
+            if level == .blackout {
+                Image(systemName: "eye.slash.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(4)
+            }
         }
         .aspectRatio(1, contentMode: .fit)
         .opacity(isFuture ? 0.35 : 1)
@@ -92,6 +102,7 @@ struct DayCell: View {
 
     private var borderColor: Color {
         if isToday { return .primary }
+        if let border = level.border { return border }
         return level == .unlogged ? Color.secondary.opacity(0.35) : .clear
     }
 }

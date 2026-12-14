@@ -7,10 +7,15 @@ struct WidgetSnapshot: TimelineEntry {
     let date: Date
     let todayKey: String
     let drinksByDay: [String: Int]
+    var blackoutDays: Set<String> = []
     let scale: ColorScale
     let weeklyLimit: Int
 
     var today: Int? { drinksByDay[todayKey] }
+    var todayLevel: DrinkLevel { level(for: todayKey) }
+    func level(for key: String) -> DrinkLevel {
+        scale.level(for: drinksByDay[key], blackout: blackoutDays.contains(key))
+    }
     var weekTotal: Int {
         StatsCalculator.summary(drinksByDay, days: StatsCalculator.weekDays(containing: todayKey)).drinks
     }
@@ -25,6 +30,7 @@ struct WidgetSnapshot: TimelineEntry {
         return WidgetSnapshot(date: now,
                               todayKey: DayKey.loggingKey(for: now, dayStartHour: AppSettings.dayStartHour),
                               drinksByDay: entries.drinksByDay,
+                              blackoutDays: entries.blackoutDays,
                               scale: AppSettings.colorScale,
                               weeklyLimit: AppSettings.weeklyLimit)
     }

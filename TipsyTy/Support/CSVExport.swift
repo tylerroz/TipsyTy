@@ -2,11 +2,12 @@ import CoreTransferable
 import Foundation
 import UniformTypeIdentifiers
 
-/// All logged days as a CSV file (date,drinks,note), shareable through `ShareLink`.
+/// All logged days as a CSV file (date,drinks,blackout,note), shareable through `ShareLink`.
 struct CSVExport: Transferable {
     struct Row: Equatable {
         let dayKey: String
         let drinks: Int
+        var blackout = false
         let note: String?
     }
 
@@ -14,9 +15,9 @@ struct CSVExport: Transferable {
 
     var csv: String {
         let lines = rows.sorted { $0.dayKey < $1.dayKey }.map { row in
-            "\(row.dayKey),\(row.drinks),\(Self.escape(row.note ?? ""))"
+            "\(row.dayKey),\(row.drinks),\(row.blackout ? "yes" : ""),\(Self.escape(row.note ?? ""))"
         }
-        return (["date,drinks,note"] + lines).joined(separator: "\n") + "\n"
+        return (["date,drinks,blackout,note"] + lines).joined(separator: "\n") + "\n"
     }
 
     /// Quotes a field if it contains a comma, quote or line break.

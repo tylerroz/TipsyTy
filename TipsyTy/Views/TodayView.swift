@@ -8,6 +8,7 @@ struct TodayView: View {
     @State private var now = Date()
     @State private var editingNote = false
     @State private var draft = 0
+    @State private var draftBlackout = false
     @State private var submitCount = 0
     @Environment(\.colorScale) private var scale
     @Environment(\.dayStartHour) private var dayStartHour
@@ -20,6 +21,7 @@ struct TodayView: View {
     var body: some View {
         let byDay = entries.drinksByDay
         let drinks = byDay[todayKey]
+        let savedBlackout = entries.blackoutDays.contains(todayKey)
         let week = StatsCalculator.summary(byDay, days: StatsCalculator.weekDays(containing: todayKey))
         let streak = StatsCalculator.currentAlcoholFreeStreak(byDay, today: todayKey)
         let overLimit = weeklyLimit > 0 && week.drinks > weeklyLimit
@@ -27,7 +29,7 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    counter(saved: drinks)
+                    counter(saved: drinks, savedBlackout: savedBlackout)
                     HStack(spacing: 12) {
                         StatTile(title: "Alcohol-free streak",
                                  value: "\(streak)",
@@ -55,16 +57,28 @@ struct TodayView: View {
         }
         // Start from what's saved, and follow it when the widget, Siri, the editor sheet
         // or a new day changes it.
-        .onAppear { draft = entries.drinksByDay[todayKey] ?? 0 }
-        .onChange(of: entries.drinksByDay[todayKey]) { _, saved in draft = saved ?? 0 }
-        .onChange(of: todayKey) { draft = entries.drinksByDay[todayKey] ?? 0 }
+        .onAppear(perform: resetDraft)
+        .onChange(of: drinks) { resetDraft() }
+        .onChange(of: savedBlackout) { resetDraft() }
+        .onChange(of: todayKey) { resetDraft() }
+        // The Blackout switch only exists at 7+ drinks; going below turns it off.
+        .onChange(of: draft) { _, newValue in
+            if newValue < DayEntry.blackoutMinimum { draftBlackout = false }
+        }
+    }
+
+    /// Sets the draft back to what's saved for today.
+    private func resetDraft() {
+        let saved = entries.latestByDay[todayKey]
+        draft = saved?.drinks ?? 0
+        draftBlackout = saved?.blackout ?? false
     }
 
     /// The count picked with +/–. Nothing is saved until Submit.
-    private func counter(saved: Int?) -> some View {
-        let isDirty = draft != saved
+    private func counter(saved: Int?, savedBlackout: Bool) -> some View {
+        let isDirty = draft != saved || draftBlackout != savedBlackout
         // Untouched and never logged reads as "not logged", not as a green 0.
-        let level = (saved == nil && draft == 0) ? DrinkLevel.unlogged : scale.level(for: draft)
+        let level = (saved == nil && draft == 0) ? DrinkLevel.unlogged : scale.level(for: draft, blackout: draftBlackout)
 
         return VStack(spacing: 16) {
             if let date = DayKey.date(from: todayKey) {
@@ -77,7 +91,9 @@ struct TodayView: View {
                 Circle()
                     .fill(level == .unlogged ? Color(.secondarySystemFill) : level.color.opacity(isDirty ? 0.45 : 1))
                 if isDirty && level != .unlogged {
-                    Circle().strokeBorder(level.color, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
+                    Circle().strokeBorder(level.border ?? level.color, style: StrokeStyle(lineWidth: 3, dash: [8, 6]))
+                } else if let border = level.border {
+                    Circle().strokeBorder(border, lineWidth: 4)
                 }
                 VStack(spacing: 0) {
                     Text("\(draft)")
@@ -98,6 +114,16 @@ struct TodayView: View {
                     .accessibilityLabel("Remove a drink")
                 RoundButton(systemImage: "plus") { draft += 1 }
                     .accessibilityLabel("Add a drink")
+            }
+
+            if draft >= DayEntry.blackoutMinimum {
+                Toggle(isOn: $draftBlackout.animation(.snappy)) {
+                    Label("Blackout", systemImage: "eye.slash.fill")
+                        .font(.headline)
+                }
+                .tint(.red)
+                .frame(maxWidth: 260)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
             // One button: Submit while there's something to save, Clear once today is saved.
@@ -122,6 +148,7 @@ struct TodayView: View {
             }
         }
         .sensoryFeedback(.selection, trigger: draft)
+        .animation(.snappy, value: draft >= DayEntry.blackoutMinimum)
         .sensoryFeedback(.success, trigger: submitCount)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
@@ -133,7 +160,10 @@ struct TodayView: View {
     }
 
     private func submit() {
-        withAnimation { EntryStore.setDrinks(draft, for: todayKey, in: context) }
+        let note = EntryStore.entry(for: todayKey, in: context)?.note
+        withAnimation {
+            EntryStore.save(drinks: draft, note: note, blackout: draftBlackout, for: todayKey, in: context)
+        }
         submitCount += 1
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import TipsyTy
 
@@ -160,13 +161,13 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0) -
 @Suite struct CSVExportTests {
     @Test func sortsRowsAndEscapesNotes() {
         let export = CSVExport(rows: [
-            .init(dayKey: "2026-12-02", drinks: 3, note: "wine, then \"one more\""),
+            .init(dayKey: "2026-12-02", drinks: 8, blackout: true, note: "wine, then \"one more\""),
             .init(dayKey: "2026-12-01", drinks: 0, note: nil),
         ])
         #expect(export.csv == """
-        date,drinks,note
-        2026-12-01,0,
-        2026-12-02,3,"wine, then ""one more\"\"\"
+        date,drinks,blackout,note
+        2026-12-01,0,,
+        2026-12-02,8,yes,"wine, then ""one more\"\"\"
 
         """)
     }
@@ -212,5 +213,43 @@ private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0) -
                                           loggedKeys: ["2026-12-13"], daysAhead: 2, calendar: utc)
         // 1am on the 14th is about the 13th, which is logged; only 1am on the 15th (about the 14th) remains.
         #expect(plan.map(\.dayKey) == ["2026-12-14"])
+    }
+}
+
+@Suite struct BlackoutTests {
+    @Test func blackoutWinsOverCountColor() {
+        #expect(ColorScale.standard.level(for: 8, blackout: true) == .blackout)
+        #expect(ColorScale.standard.level(for: 8) == .heavy)
+        #expect(ColorScale.standard.level(for: nil, blackout: true) == .unlogged)
+        #expect(ColorScale.standard.label(for: .blackout) == "Blackout")
+    }
+
+    @Test func blackoutCountOnlyCountsGivenDays() {
+        let marked: Set = ["2026-12-01", "2026-12-05", "2026-11-30"]
+        #expect(StatsCalculator.blackoutCount(marked, days: ["2026-12-01", "2026-12-02", "2026-12-05"]) == 2)
+    }
+
+    @MainActor @Test func savingKeepsOrDropsTheMark() throws {
+        let container = try ModelContainer(for: DayEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let key = "2026-12-12"
+
+        EntryStore.save(drinks: 8, note: "party", blackout: true, for: key, in: context)
+        #expect(EntryStore.entry(for: key, in: context)?.blackout == true)
+
+        // Adding a drink (widget, Siri) keeps the mark and the note.
+        EntryStore.setDrinks(9, for: key, in: context)
+        #expect(EntryStore.entry(for: key, in: context)?.blackout == true)
+        #expect(EntryStore.entry(for: key, in: context)?.note == "party")
+
+        // Dropping below 7 removes it.
+        EntryStore.setDrinks(6, for: key, in: context)
+        #expect(EntryStore.entry(for: key, in: context)?.blackout == false)
+
+        // It can't be set below 7 in the first place.
+        EntryStore.save(drinks: 3, note: nil, blackout: true, for: key, in: context)
+        #expect(EntryStore.entry(for: key, in: context)?.blackout == false)
+
+        #expect([DayEntry(dayKey: "a", drinks: 7, blackout: true)].blackoutDays == ["a"])
     }
 }

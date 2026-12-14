@@ -25,15 +25,18 @@ enum EntryStore {
         return Set(all.map(\.dayKey).filter { $0 >= key })
     }
 
-    /// Sets the drink count for a day, keeping its note.
+    /// Sets the drink count for a day, keeping its note and blackout mark (the mark is dropped
+    /// if the count falls below `DayEntry.blackoutMinimum`).
     /// `external` is true when the caller isn't the app's own screens (widget, Siri, notification).
     static func setDrinks(_ drinks: Int, for key: String, in context: ModelContext, external: Bool = false) {
-        let note = entry(for: key, in: context)?.note
-        save(drinks: drinks, note: note, for: key, in: context, external: external)
+        let existing = entry(for: key, in: context)
+        save(drinks: drinks, note: existing?.note, blackout: existing?.blackout ?? false,
+             for: key, in: context, external: external)
     }
 
     /// Creates or updates the entry for a day. Removes any duplicates for that day.
-    static func save(drinks: Int, note: String?, for key: String, in context: ModelContext, external: Bool = false) {
+    static func save(drinks: Int, note: String?, blackout: Bool = false, for key: String,
+                     in context: ModelContext, external: Bool = false) {
         let existing = entries(for: key, in: context)
         let entry = existing.first ?? {
             let new = DayEntry(dayKey: key, drinks: 0)
@@ -41,6 +44,7 @@ enum EntryStore {
             return new
         }()
         entry.drinks = max(0, drinks)
+        entry.blackout = blackout && entry.drinks >= DayEntry.blackoutMinimum
         let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines)
         entry.note = (trimmed?.isEmpty ?? true) ? nil : trimmed
         entry.updatedAt = .now

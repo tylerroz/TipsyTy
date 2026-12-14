@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum DrinkLevel: CaseIterable {
-    case unlogged, none, light, moderate, heavy
+    case unlogged, none, light, moderate, heavy, blackout
 
     var color: Color {
         switch self {
@@ -10,6 +10,7 @@ enum DrinkLevel: CaseIterable {
         case .light: .yellow
         case .moderate: .orange
         case .heavy: .red
+        case .blackout: .black
         }
     }
 
@@ -32,8 +33,10 @@ struct ColorScale: Equatable {
 
     static let standard = ColorScale()
 
-    func level(for drinks: Int?) -> DrinkLevel {
+    /// `blackout` wins over the count, so a blackout night always shows as black.
+    func level(for drinks: Int?, blackout: Bool = false) -> DrinkLevel {
         guard let drinks else { return .unlogged }
+        if blackout { return .blackout }
         if drinks <= 0 { return .none }
         if drinks <= lightMax { return .light }
         if drinks <= moderateMax { return .moderate }
@@ -47,10 +50,16 @@ struct ColorScale: Equatable {
         case .light: Self.range(1, lightMax)
         case .moderate: Self.range(lightMax + 1, moderateMax)
         case .heavy: "\(moderateMax + 1)+"
+        case .blackout: "Blackout"
         }
     }
 
     private static func range(_ low: Int, _ high: Int) -> String {
         low >= high ? "\(low)" : "\(low)–\(high)"
     }
+}
+
+extension DrinkLevel {
+    /// Blackout cells are black, so they get a red border to stay visible in dark mode.
+    var border: Color? { self == .blackout ? .red : nil }
 }

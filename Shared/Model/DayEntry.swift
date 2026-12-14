@@ -8,30 +8,42 @@ import SwiftData
 /// `EntryStore` instead.
 @Model
 final class DayEntry {
+    /// The fewest drinks for which a day can be marked as a blackout.
+    static let blackoutMinimum = 7
+
     /// Local calendar day, formatted "yyyy-MM-dd". See `DayKey`.
     var dayKey: String = ""
     /// Number of drinks. 0 means logged as alcohol-free.
     var drinks: Int = 0
     var note: String?
     var updatedAt: Date = Date()
+    /// Marked as a blackout night. Only allowed at `blackoutMinimum` drinks or more.
+    var blackout: Bool = false
 
-    init(dayKey: String, drinks: Int, note: String? = nil, updatedAt: Date = .now) {
+    init(dayKey: String, drinks: Int, note: String? = nil, blackout: Bool = false, updatedAt: Date = .now) {
         self.dayKey = dayKey
         self.drinks = drinks
         self.note = note
+        self.blackout = blackout
         self.updatedAt = updatedAt
     }
 }
 
 extension Sequence where Element == DayEntry {
-    /// Drinks per day key. If a day somehow has duplicates (e.g. after a sync merge),
+    /// One entry per day key. If a day somehow has duplicates (e.g. after a sync merge),
     /// the most recently updated one wins.
-    var drinksByDay: [String: Int] {
+    var latestByDay: [String: DayEntry] {
         var latest: [String: DayEntry] = [:]
         for entry in self {
             if let existing = latest[entry.dayKey], existing.updatedAt >= entry.updatedAt { continue }
             latest[entry.dayKey] = entry
         }
-        return latest.mapValues(\.drinks)
+        return latest
     }
+
+    /// Drinks per day key.
+    var drinksByDay: [String: Int] { latestByDay.mapValues(\.drinks) }
+
+    /// Day keys marked as a blackout.
+    var blackoutDays: Set<String> { Set(latestByDay.values.filter(\.blackout).map(\.dayKey)) }
 }

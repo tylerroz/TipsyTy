@@ -5,6 +5,7 @@ struct YearGrid: View {
     /// Any date in the year to show.
     let year: Date
     let drinksByDay: [String: Int]
+    var blackoutDays: Set<String> = []
     let todayKey: String
     let scale: ColorScale
     let onSelectMonth: (Date) -> Void
@@ -16,7 +17,7 @@ struct YearGrid: View {
         LazyVGrid(columns: columns, spacing: 18) {
             ForEach(months, id: \.self) { month in
                 Button { onSelectMonth(month) } label: {
-                    MiniMonth(month: month, drinksByDay: drinksByDay, todayKey: todayKey, scale: scale)
+                    MiniMonth(month: month, drinksByDay: drinksByDay, blackoutDays: blackoutDays, todayKey: todayKey, scale: scale)
                 }
                 .buttonStyle(.plain)
             }
@@ -32,6 +33,7 @@ struct YearGrid: View {
 private struct MiniMonth: View {
     let month: Date
     let drinksByDay: [String: Int]
+    var blackoutDays: Set<String> = []
     let todayKey: String
     let scale: ColorScale
 
@@ -60,12 +62,14 @@ private struct MiniMonth: View {
     }
 
     private func cell(for key: String) -> some View {
-        let level = scale.level(for: drinksByDay[key])
+        let level = scale.level(for: drinksByDay[key], blackout: blackoutDays.contains(key))
         return RoundedRectangle(cornerRadius: 2)
             .fill(level == .unlogged ? Color(.quaternarySystemFill) : level.color)
             .overlay {
                 if key == todayKey {
                     RoundedRectangle(cornerRadius: 2).strokeBorder(.primary, lineWidth: 1)
+                } else if let border = level.border {
+                    RoundedRectangle(cornerRadius: 2).strokeBorder(border, lineWidth: 1)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
@@ -80,6 +84,8 @@ private struct MiniMonth: View {
         let summary = StatsCalculator.summary(drinksByDay, days: StatsCalculator.monthDays(containing: month))
         let name = month.formatted(.dateTime.month(.wide).year())
         guard summary.loggedDays > 0 else { return "\(name), nothing logged" }
+        let blackouts = StatsCalculator.blackoutCount(blackoutDays, days: StatsCalculator.monthDays(containing: month))
         return "\(name), \(summary.drinks) drinks, \(summary.alcoholFreeDays) alcohol-free days"
+            + (blackouts > 0 ? ", \(blackouts) blackouts" : "")
     }
 }

@@ -9,7 +9,7 @@ struct LegendView: View {
                 HStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 3)
                         .fill(level.color)
-                        .strokeBorder(level == .unlogged ? Color.secondary.opacity(0.5) : .clear)
+                        .strokeBorder(level.border ?? (level == .unlogged ? Color.secondary.opacity(0.5) : .clear), lineWidth: level == .blackout ? 1.5 : 1)
                         .frame(width: 14, height: 14)
                     Text(scale.label(for: level))
                         .font(.caption)

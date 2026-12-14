@@ -28,6 +28,9 @@ struct StatsView: View {
         let today = DayKey.date(from: todayKey) ?? .now
         let month = StatsCalculator.summary(byDay, days: StatsCalculator.monthDays(containing: today))
         let year = StatsCalculator.summary(byDay, days: StatsCalculator.yearDays(containing: today))
+        let blackoutDays = entries.blackoutDays
+        let monthBlackouts = StatsCalculator.blackoutCount(blackoutDays, days: StatsCalculator.monthDays(containing: today))
+        let yearBlackouts = StatsCalculator.blackoutCount(blackoutDays, days: StatsCalculator.yearDays(containing: today))
         let weeks = StatsCalculator.weeklyTotals(byDay, endingWith: todayKey, count: 12)
         // The current week is still in progress, so leave it out of the average.
         let weeklyAverage = StatsCalculator.averagePerWeek(Array(weeks.dropLast()))
@@ -84,6 +87,15 @@ struct StatsView: View {
                                  unit: "avg", systemImage: "divide", tint: .orange)
                         spendingTile(yearDrinks: year.drinks)
                     }
+                }
+            }
+
+            section("Blackouts") {
+                HStack(spacing: 12) {
+                    StatTile(title: "This month", value: "\(monthBlackouts)", unit: monthBlackouts == 1 ? "night" : "nights",
+                             systemImage: "eye.slash.fill", tint: .red)
+                    StatTile(title: "This year", value: "\(yearBlackouts)", unit: yearBlackouts == 1 ? "night" : "nights",
+                             systemImage: "eye.slash.fill", tint: .red)
                 }
             }
         }

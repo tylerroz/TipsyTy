@@ -151,7 +151,7 @@ struct SettingsView: View {
 
     private var dataSection: some View {
         Section {
-            ShareLink(item: CSVExport(rows: entries.map { .init(dayKey: $0.dayKey, drinks: $0.drinks, note: $0.note) }),
+            ShareLink(item: CSVExport(rows: entries.map { .init(dayKey: $0.dayKey, drinks: $0.drinks, blackout: $0.blackout, note: $0.note) }),
                       preview: SharePreview("TipsyTy export")) {
                 Label("Export CSV", systemImage: "square.and.arrow.up")
             }

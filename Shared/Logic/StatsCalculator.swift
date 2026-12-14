@@ -69,6 +69,11 @@ enum StatsCalculator {
         return result
     }
 
+    /// How many of `days` are marked as a blackout.
+    static func blackoutCount(_ blackoutDays: Set<String>, days: [String]) -> Int {
+        days.filter(blackoutDays.contains).count
+    }
+
     /// Average drinks on days you drank at all, or nil if there are none.
     static func averagePerDrinkingDay(_ drinksByDay: [String: Int]) -> Double? {
         let drinkingDays = drinksByDay.values.filter { $0 > 0 }
