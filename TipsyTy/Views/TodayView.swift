@@ -100,27 +100,25 @@ struct TodayView: View {
                     .accessibilityLabel("Add a drink")
             }
 
-            VStack(spacing: 8) {
+            // One button: Submit while there's something to save, Clear once today is saved.
+            if saved != nil && !isDirty {
+                Button(role: .destructive) {
+                    withAnimation { EntryStore.clear(todayKey, in: context) }
+                } label: {
+                    Label("Clear today's entry", systemImage: "xmark.circle")
+                        .frame(maxWidth: 260)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.bordered)
+                .tint(.red)
+            } else {
                 Button(action: submit) {
-                    Label(submitTitle(saved: saved), systemImage: isDirty ? "checkmark.circle.fill" : "checkmark")
+                    Label(submitTitle, systemImage: "checkmark.circle.fill")
                         .frame(maxWidth: 260)
                         .padding(.vertical, 4)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(draft == 0 ? .green : .accentColor)
-                .disabled(!isDirty)
-
-                Text(statusText(saved: saved, isDirty: isDirty))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-
-                // Undo for a mistaken submit: back to "not logged", which also ends a streak that started today.
-                if saved != nil && !isDirty {
-                    Button("Clear today's entry", role: .destructive) {
-                        withAnimation { EntryStore.clear(todayKey, in: context) }
-                    }
-                    .font(.footnote)
-                }
             }
         }
         .sensoryFeedback(.selection, trigger: draft)
@@ -130,19 +128,8 @@ struct TodayView: View {
         .background(.background.secondary, in: .rect(cornerRadius: 24))
     }
 
-    private func submitTitle(saved: Int?) -> String {
-        if draft == saved { return "Submitted" }
-        if draft == 0 { return "Submit alcohol-free day" }
-        return "Submit \(draft) \(draft == 1 ? "drink" : "drinks")"
-    }
-
-    private func statusText(saved: Int?, isDirty: Bool) -> String {
-        switch (saved, isDirty) {
-        case (nil, _): "Nothing logged for today yet"
-        case (let saved?, true): "Not submitted. Today is logged as \(saved)."
-        case (0?, false): "Logged as an alcohol-free day"
-        case (_, false): "Logged for today"
-        }
+    private var submitTitle: String {
+        draft == 0 ? "Submit alcohol-free day" : "Submit \(draft) \(draft == 1 ? "drink" : "drinks")"
     }
 
     private func submit() {
