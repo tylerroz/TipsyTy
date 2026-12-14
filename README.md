@@ -20,6 +20,7 @@ Track drinks per day and see them on a color-coded calendar.
 - `-seedSampleData` fills an empty database with ~5 months of fake history.
 - `-startTab calendar|stats|settings` opens on that tab.
 - `-calendarMode Year` opens the calendar in year view.
+- `-editDay 2026-12-08` (with `-startTab calendar`) opens that day's editor.
 - `-widgetGallery` shows every widget at its real size instead of the app.
 
 ## Tests

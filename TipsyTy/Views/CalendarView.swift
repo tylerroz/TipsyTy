@@ -14,7 +14,8 @@ struct CalendarView: View {
     @State private var mode = UserDefaults.standard.string(forKey: "calendarMode").flatMap(Mode.init(rawValue:)) ?? .month
     /// First day of the month on screen. In year mode, its year is the one shown.
     @State private var month = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
-    @State private var editing: EditingDay?
+    // Debug builds accept `-editDay yyyy-MM-dd` to open that day's editor on launch.
+    @State private var editing: EditingDay? = UserDefaults.standard.string(forKey: "editDay").map(EditingDay.init(key:))
 
     private let calendar = Calendar.current
 
