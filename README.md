@@ -13,7 +13,7 @@ Track drinks per day and see them on a color-coded calendar.
 2. Open `TipsyTy.xcodeproj`, pick your team under Signing & Capabilities for **both** the TipsyTy and TipsyTyWidget targets, and run.
 
 ## Running on your iPhone
-- Signing uses the personal team 3A8KGWGYCW and bundle IDs under `com.tylerroz.tipsyty`. To use another team, change `DEVELOPMENT_TEAM`, the bundle IDs and the App Group in `project.yml`.
+- Signing uses the personal team M4VSZ673U3 and bundle IDs under `com.tylerroz.tipsyty`. To use another team, change `DEVELOPMENT_TEAM`, the bundle IDs and the App Group in `project.yml`.
 - The App Group (`group.com.tylerroz.tipsyty`) is also set in `Shared/Support/AppSettings.swift`; the app and widget share the database and settings through it.
 
 ## Debug launch arguments (Debug builds)
