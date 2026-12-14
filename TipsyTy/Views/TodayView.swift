@@ -113,6 +113,14 @@ struct TodayView: View {
                 Text(statusText(saved: saved, isDirty: isDirty))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+
+                // Undo for a mistaken submit: back to "not logged", which also ends a streak that started today.
+                if saved != nil && !isDirty {
+                    Button("Clear today's entry", role: .destructive) {
+                        withAnimation { EntryStore.clear(todayKey, in: context) }
+                    }
+                    .font(.footnote)
+                }
             }
         }
         .sensoryFeedback(.selection, trigger: draft)
