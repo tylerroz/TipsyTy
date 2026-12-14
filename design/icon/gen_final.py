@@ -26,5 +26,13 @@ def grid_beer(x0, y0, cell, gap):
 
 RINGS = '<rect x="318" y="150" width="44" height="110" rx="22" fill="#1E2A44" stroke="#FFF" stroke-width="12"/><rect x="662" y="150" width="44" height="110" rx="22" fill="#1E2A44" stroke="#FFF" stroke-width="12"/>'
 body = card(162, 200, 700, 680, 175) + RINGS + beer(512 - 135 * 0.42, 287 - 150 * 0.42 + 4, 0.42, "#1E2A44") + grid_beer(223, 410, 125, 26)
+# The page (y 200-880) is centered on 512; the binder rings stick up above it.
+body = f'<g transform="translate(0,{512 - (200 + 880) / 2})">{body}</g>'
 open("final.svg", "w").write(svg("", body))
-open("final-dark.svg", "w").write(svg("", body).replace('stop-color="#FFA94D"', 'stop-color="#3A3A3C"').replace('stop-color="#F0602A"', 'stop-color="#111113"'))
+
+def dark(header):
+    """Dark-mode icon: near-black background, with the navy swapped for `header`."""
+    return (svg("", body).replace('stop-color="#FFA94D"', 'stop-color="#3A3A3C"')
+            .replace('stop-color="#F0602A"', 'stop-color="#111113"').replace("#1E2A44", header))
+open("final-dark-orange.svg", "w").write(dark("#F2742E"))
+open("final-dark-charcoal.svg", "w").write(dark("#56565C"))
